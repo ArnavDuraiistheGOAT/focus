@@ -11,23 +11,22 @@ let landmarker, sess = null, urls = [], lapseRun = 0;
 
 // ---- Block list + extension link -------------------------------------------------------
 try { el.blocklist.value = localStorage.getItem("latent-blocklist") || ""; } catch {}
-const parseList = () => el.blocklist.value.split("\n")
-  .map((l) => l.trim().toLowerCase().replace(/^[a-z]+:\/\//, "").replace(/^www\./, "").split(/[/?#:]/)[0]).filter(Boolean);
-let blocked = parseList(), ext = { connected: false, host: null };
-const isBlocked = (h) => !!h && blocked.some((d) => h === d || h.endsWith("." + d));
-const post = (type) => window.postMessage({ target: "latent-ext", type }, location.origin);
+const parseList = () => el.blocklist.value.split("\n").map((l) => l.trim().toLowerCase()).filter(Boolean);
+let blocked = parseList(), ext = { connected: false, blocked: false, rule: null };
+const post = (type, extra = {}) => window.postMessage({ target: "latent-ext", type, ...extra }, location.origin);
 function showEx() {
   el.exstatus.textContent = ext.connected
-    ? "Site tracking: connected. Only the active tab's domain is checked against your list, and domains not on it are discarded."
+    ? "Site tracking: connected. The extension checks pages against your list on your device and only tells this page whether you're on a blocked one."
     : blocked.length ? "Site tracking: extension not detected, so the block list is ignored. See extension/README.md to install it." : "";
 }
 el.blocklist.addEventListener("input", () => {
   blocked = parseList(); try { localStorage.setItem("latent-blocklist", el.blocklist.value); } catch {} showEx();
+  if (sess) post("rules", { rules: blocked });
 });
 window.addEventListener("message", (e) => {
   const m = e.data; if (e.source !== window || !m || m.source !== "latent-ext") return;
   if (m.type === "ready") ext.connected = true;
-  else if (m.type === "site") { ext.connected = true; ext.host = m.host; }
+  else if (m.type === "site") { ext.connected = true; ext.blocked = m.blocked; ext.rule = m.rule; }
   showEx();
 });
 post("ping"); setTimeout(() => post("ping"), 700);
@@ -98,7 +97,7 @@ async function start() {
     rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
     // A worker timer keeps ticking when this tab is in the background (page timers get throttled).
     const worker = new Worker(URL.createObjectURL(new Blob([`setInterval(() => postMessage(0), ${1000 / HZ})`], { type: "text/javascript" })));
-    ext.host = null;
+    ext.blocked = false; ext.rule = null;
     sess = { lm, stream, rec, chunks, mime, sc, worker, recs: [], stills: [], by: {}, belief: [.5, .5], busy: false, n: 0, lastT: 0, nextLapse: 0,
       t0: performance.now(), ic: "ImageCapture" in window ? new ImageCapture(stream.getVideoTracks()[0]) : null };
     worker.onmessage = async () => {
@@ -106,7 +105,7 @@ async function start() {
       S.busy = true;
       try { await sample(S, (performance.now() - S.t0) / 1000); } finally { S.busy = false; }
     };
-    rec.start(2000); post("subscribe");
+    rec.start(2000); post("subscribe", { rules: blocked });
     el.stage.hidden = false; el.livechart.hidden = false; el.stop.hidden = false; el.status.textContent = "Session running. Nothing is uploaded.";
   } catch (e) {
     stream?.getTracks().forEach((t) => t.stop());
@@ -117,7 +116,7 @@ async function start() {
 }
 
 async function sample(S, t) {
-  const onBlocked = isBlocked(ext.host);
+  const onBlocked = ext.blocked;
   let src = el.live, bmp = null;
   if (S.ic) { try { bmp = await S.ic.grabFrame(); src = bmp; } catch {} }   // works even if the tab is in the background
   let raw = CFG.ABSENT;                                                      // no person in view counts as idle
@@ -131,7 +130,7 @@ async function sample(S, t) {
   const dt = Math.max(0.001, t - S.lastT); S.lastT = t;
   S.belief = step(S.belief, raw, dt);
   const r = { t, dt, raw, smooth: S.belief[0], blocked: onBlocked }; S.recs.push(r);
-  if (onBlocked) S.by[ext.host] = (S.by[ext.host] || 0) + dt;                // only blocked domains are ever kept
+  if (onBlocked) { const key = ext.rule || "blocked page"; S.by[key] = (S.by[key] || 0) + dt; }   // only blocked rules are ever kept
   const ok = r.smooth >= CFG.THRESH;
   el.badge.textContent = ok ? "FOCUS" : onBlocked ? "BLOCKED SITE" : "IDLE"; el.badge.classList.toggle("on", ok); el.clock.textContent = fmt(t);
   if (++S.n % 5 === 0) drawChart(el.livechart, S.recs, Math.max(0, t - 60), Math.max(60, t));
@@ -220,4 +219,9 @@ async function playLapse(stills, recs, total) {
 el.start.addEventListener("click", start);
 el.stop.addEventListener("click", stop);
 el.again.addEventListener("click", () => { clearReport(); window.scrollTo({ top: 0, behavior: "smooth" }); });
+document.querySelectorAll("[data-add]").forEach((b) => b.addEventListener("click", () => {
+  const have = new Set(parseList());
+  b.dataset.add.split("|").forEach((l) => { if (!have.has(l)) el.blocklist.value = (el.blocklist.value.trim() + "\n" + l).trim(); });
+  el.blocklist.dispatchEvent(new Event("input"));
+}));
 showEx();

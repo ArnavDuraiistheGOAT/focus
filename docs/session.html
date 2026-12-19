@@ -27,6 +27,7 @@
   .clips{display:grid;grid-template-columns:repeat(auto-fill,minmax(17rem,1fr));gap:1rem}
   figure{margin:0} figcaption{font-size:.9rem;color:var(--muted);margin-top:.35rem}
   #lapse{max-width:48rem}
+  button.chip{padding:.3rem .8rem;font-size:.9rem;border-width:1px;border-radius:999px;margin:.4rem .4rem 0 0}
   textarea{font:inherit;width:100%;max-width:28rem;padding:.6rem .75rem;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
 </style>
 </head>
@@ -34,9 +35,13 @@
 <main>
   <p><a href="index.html">&larr; Latent Active Focus Classifier</a></p>
   <h1>Study session</h1>
-  <p class="muted">Study with your camera on. You count as focused by default. You count as idle while a site on your block list is your active tab, when your head or posture turns away from the screen, or when no one is in view. When you end the session you get your focus percentage, a graph, clips of the moments you drifted, and a time lapse. Nothing is uploaded: the recording lives in this tab's memory and is erased when you close or reload the page. Sessions up to about an hour work best.</p>
-  <p><label for="blocklist"><strong>Blocked sites</strong></label> <span class="muted">one domain per line, such as youtube.com</span><br>
-    <textarea id="blocklist" rows="4" placeholder="youtube.com&#10;reddit.com"></textarea></p>
+  <p class="muted">Study with your camera on. You count as focused by default. You count as idle while a site on your block list is your active tab, when your head or posture turns away from the screen, or when no one is in view. While a session runs, the extension replaces blocked pages with a lock-in screen. When you end the session you get your focus percentage, a graph, clips of the moments you drifted, and a time lapse. Nothing is uploaded: the recording lives in this tab's memory and is erased when you close or reload the page. Sessions up to about an hour work best.</p>
+  <p><label for="blocklist"><strong>Blocked sites and pages</strong></label> <span class="muted">one per line: a site like reddit.com, or a page like youtube.com/shorts</span><br>
+    <textarea id="blocklist" rows="4" placeholder="youtube.com/shorts&#10;reddit.com"></textarea><br>
+    <button type="button" class="chip" data-add="youtube.com/shorts">+ YouTube Shorts</button>
+    <button type="button" class="chip" data-add="instagram.com/reels|instagram.com/reel">+ Instagram Reels</button>
+    <button type="button" class="chip" data-add="tiktok.com">+ TikTok</button>
+    <button type="button" class="chip" data-add="facebook.com/reel|facebook.com/reels">+ Facebook Reels</button></p>
   <p id="exstatus" class="muted" role="status"></p>
   <p><button id="start" class="primary">Start session</button> <button id="stop" hidden>End session</button></p>
   <p id="status" role="status" class="muted"></p>
