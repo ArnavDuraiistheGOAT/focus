@@ -1,12 +1,16 @@
 # Latent Focus extension (optional)
 
-A web page cannot see which sites you visit in other tabs. This small extension reports the
-**domain of your active tab** to the Latent study session page so your block list can work.
+A web page cannot see which sites you visit in other tabs. This small extension applies your block list
+while a Latent study session is running: blocked pages are replaced by a **"Lock in."** screen, and the
+session page is told whether you're on a blocked page so it can count that time as idle.
+
+Rules can be a whole site (`reddit.com`) or just part of one (`youtube.com/shorts`, `instagram.com/reels`).
+Blocking only happens while the session page is open and running; closing it lifts the block.
 
 - Works in Chrome, Edge and Brave. Not packaged for the Chrome Web Store.
 - It asks for the "tabs" permission, which Chrome describes as "read your browsing history".
-  It only reads the active tab's domain, sends it to the session page on this site, and stores nothing.
-  The page checks it against your block list and discards domains that aren't on it.
+  It compares page addresses to your block list on your device and stores nothing. The session page only
+  learns "blocked or not" and which rule matched. It never receives the addresses of other pages.
 
 ## Install
 
@@ -18,3 +22,7 @@ A web page cannot see which sites you visit in other tabs. This small extension 
 
 Edit `matches` in `manifest.json` to your site's address (for example `https://yourdomain.com/*`),
 then click the reload icon for the extension on `chrome://extensions`.
+
+## Updating
+
+After replacing these files, click the reload icon on the extension's card at `chrome://extensions`, then reload the session page.
